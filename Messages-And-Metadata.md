@@ -1,0 +1,64 @@
+![Pudu](https://raw.githubusercontent.com/chrismichaelps/pudu-lang/dev/public/pudu-lang-short.png)
+
+# Messages And Metadata
+
+A failure is more than text. `Rule.withMessage` sets fixed text; `Rule.mustWithArguments` captures named values while it decides, and the message renders them through `{Name}` placeholders. Built-in checks already provide their bounds and measured values this way. `Localization.localized` picks the message from a catalog by the record's own locale:
+
+```pudu
+module Ex06Messages
+
+import Std.Io as Io
+import PuduLangValidator.Localization as Localization
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Number as NumberRule
+import PuduLangValidator.Validator as Validator
+
+type Customer = { name: Str, age: Int, locale: Str }
+
+fn catalog() -> Localization.Catalog {
+  Localization.withMessage(Localization.withMessage(Localization.empty(),
+    "en", "AgeCheck", "You must be 18 or older."), "es", "AgeCheck", "Debes tener 18 años o más.")
+}
+
+fn ageValidator() -> Validator.Validator[Customer] {
+  let age = Rule.build(Localization.localized(
+    NumberRule.greaterThanOrEqualTo(Rule.ruleFor("age", |customer: Customer| customer.age), 18),
+    catalog(), |customer: Customer| customer.locale, "AgeCheck", "You must be 18 or older."))
+  Validator.add(Validator.create(), age)
+}
+
+fn arguedValidator() -> Validator.Validator[Customer] {
+  let age = Rule.build(Rule.withCode(Rule.withMessage(Rule.mustWithArguments(
+    Rule.ruleFor("age", |customer: Customer| customer.age),
+    fn(_customer: Customer, age: Int) -> Option[Array[(Str, Str)]] {
+      if age >= 18 { None } else { Some([("Minimum", "18")]) }
+    }), "Too young: need \{Minimum\} years."), "AgeCheck"))
+  Validator.add(Validator.create(), age)
+}
+
+export fn main() -> Int {
+  let validator = ageValidator()
+  let spanish = Validator.validate(&validator, Customer{name: "Bo", age: 3, locale: "es"})
+  let argued = Validator.validate(&arguedValidator(), Customer{name: "Bo", age: 3, locale: "en"})
+  let line = "es=" + spanish.errors[0].errorMessage + " | argued=" + argued.errors[0].errorMessage
+  match Io.writeLine(line) {
+    case Ok(_) => if spanish.errors[0].errorMessage == "Debes tener 18 años o más."
+      && argued.errors[0].errorMessage == "Too young: need 18 years." { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+es=Debes tener 18 años o más. | argued=Too young: need 18 years.
+```
+
+Every failure also carries a stable `errorCode`, a `severity`, and a `customState` string for application use. `Rule.withSeverity` and `Rule.withState` fix them; `Rule.withSeverityFrom` and `Rule.withStateFrom` compute them from the record and the selected value, so one rule can warn for small problems and error for large ones. Three placeholders are always available: `{PropertyName}`, `{PropertyPath}`, and `{PropertyValue}`.
+
+## Related
+
+- [Rules And Validators](Rules-And-Validators)
+- [Testing Results](Testing-Results)
+- [Http Responses](Http-Responses)
