@@ -1,0 +1,33 @@
+![Pudu](https://raw.githubusercontent.com/chrismichaelps/pudu-lang/dev/public/pudu-lang-short.png)
+
+# Worked Programs
+
+Every chapter's program in one place. Each module below is complete: save it as `src/<Name>.pudu` in a project with `@chrismichaelps/pudu-lang-validator@0.1.0` installed, then `pudu check` and `pudu run` it. All nine were verified against 0.1.0.
+
+| Program | Chapter | What it shows |
+| --- | --- | --- |
+| `Ex01First` | [Getting Started](Getting-Started) | First validator, result shape |
+| `Ex02Rules` | [Rules And Validators](Rules-And-Validators) | Predicates, root-aware checks, messages |
+| `Ex03Checks` | [Built In Checks](Built-In-Checks) | One validator across every check family |
+| `Ex04Nested` | [Nested Data](Nested-Data) | Child validators, collections, paths |
+| `Ex05Sets` | [Conditions And Sets](Conditions-And-Sets) | Conditions, rule sets, prevalidation |
+| `Ex06Messages` | [Messages And Metadata](Messages-And-Metadata) | Arguments, localization |
+| `Ex07Async` | [Async Validation](Async-Validation) | Awaited checks, lifted sync rules, selection |
+| `Ex08Testing` | [Testing Results](Testing-Results) | Failure queries and assertions |
+| `Ex09Http` | [Http Responses](Http-Responses) | Report, problem, and 422 response |
+
+Run one:
+
+```sh
+pudu check src/Ex04Nested.pudu
+pudu run src/Ex04Nested.pudu
+```
+
+```
+failures=2 first=address.street
+```
+
+## Related
+
+- [Home](Home)
+- [Reference Index](Reference-Index)
