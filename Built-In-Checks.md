@@ -16,7 +16,7 @@ The `Rules` modules cover the common cases so most validators never need a hand-
 | `Rules.Comparison` | `equal`, `notEqual`, `equalToProperty`, `notEqualToProperty`, `oneOf` |
 | `Rules.Ordering` | Bounds, between, and cross-property comparisons |
 
-`Text.matches` compiles its pattern up front and reports a typed error for a bad pattern instead of failing at validation time. `Decimal.precisionScale` counts exact decimal digits: with precision 4 and scale 2, at most two digits may stand before the point, whether or not the value uses both fractional places.
+`Text.matches` compiles its pattern up front and reports a typed error for a bad pattern instead of failing at validation time. Braces interpolate in Pudu string literals, so a quantifier such as `{2}` is written with escaped braces (`\{2\}`); an unescaped brace never reaches the regex engine. `Decimal.precisionScale` counts exact decimal digits: with precision 4 and scale 2, at most two digits may stand before the point, whether or not the value uses both fractional places.
 
 ```pudu
 module Ex03Checks
