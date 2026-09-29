@@ -23,4 +23,4 @@
 ### Project
 
 - [Repository](https://github.com/chrismichaelps/pudu-lang-validator)
-- [Release 0.1.0](https://github.com/chrismichaelps/pudu-lang-validator/releases/tag/v0.1.0)
+- [Release 0.1.1](https://github.com/chrismichaelps/pudu-lang-validator/releases/tag/v0.1.1)

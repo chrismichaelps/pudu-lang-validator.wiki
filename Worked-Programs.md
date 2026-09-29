@@ -4,7 +4,7 @@
 
 # Worked Programs
 
-Every chapter's program in one place. Each module below is complete: save it as `src/<Name>.pudu` in a project with `@chrismichaelps/pudu-lang-validator@0.1.0` installed, then `pudu check` and `pudu run` it. All nine were verified against 0.1.0.
+Every chapter's program in one place. Each module below is complete: save it as `src/<Name>.pudu` in a project with `@chrismichaelps/pudu-lang-validator@0.1.1` installed, then `pudu check` and `pudu run` it. All seventeen were verified against 0.1.1.
 
 | Program | Chapter | What it shows |
 | --- | --- | --- |

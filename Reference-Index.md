@@ -4,7 +4,7 @@
 
 # Reference Index
 
-Every module in `@chrismichaelps/pudu-lang-validator@0.1.0`, with its chapter.
+Every module in `@chrismichaelps/pudu-lang-validator@0.1.1`, with its chapter.
 
 | Module | Purpose | Chapter |
 | --- | --- | --- |

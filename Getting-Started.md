@@ -9,7 +9,7 @@ Install Pudu 0.1.2 or later, then create a project and add the validator:
 ```sh
 pudu init my-app
 cd my-app
-pudu install @chrismichaelps/pudu-lang-validator@0.1.0
+pudu install @chrismichaelps/pudu-lang-validator@0.1.1
 ```
 
 ## A first validator
