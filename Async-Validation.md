@@ -146,6 +146,72 @@ is skipped for the empty tag list and runs for the stocked one. The custom check
 code, the stopped validator keeps one failure where the flowing one keeps two, and the stranger
 fails the invitation check from context data.
 
+## Context-aware collections and decorated rules
+
+`Async.forEachWhereAsyncWithContext` passes the same immutable data to both its filter and its
+element predicate. `Async.withSeverityFrom` and `Async.withStateFrom` derive a failure's
+classification from the root source, and the static `withSeverity` and `withState` fix them:
+
+```pudu
+module Ex21AsyncDecor
+
+import Std.Io as Io
+import Std.Json as Json
+import Std.Map as Map
+import PuduLangValidator.Async as Async
+import PuduLangValidator.Result as Validation
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Validator as Validator
+
+type Item = { key: Str, tags: Array[Str] }
+
+export async fn main() -> Int {
+  let tagged = Async.forEachWhereAsyncWithContext("tags", |item: Item| item.tags,
+    async fn(tag: Str, data: Rule.ContextData) -> Bool {
+      match Map.get(&data, "ignored") {
+        case Some(Json.Text(skipped)) => tag != skipped
+        case _ => true
+      }
+    },
+    async fn(_root: Item, tag: Str, data: Rule.ContextData) -> Bool {
+      match Map.get(&data, "expected") {
+        case Some(Json.Text(wanted)) => tag == wanted
+        case _ => false
+      }
+    }, "Tag differs from context.", "TagContext")
+  let data: Rule.ContextData = mapOf([("expected", Json.Text("long")), ("ignored", Json.Text("skip"))])
+  let stocked = Item{key: "present", tags: ["skip", "x", "long"]}
+  let contextual = Async.validateAsyncWithData(&Async.add(Async.create(), tagged),
+    stocked, Validator.defaults(), data).await
+  let decorated = Async.withState(Async.withSeverityFrom(
+    Async.mustAsync("key", |item: Item| item.key,
+      async fn(_root: Item, key: Str) -> Bool { key == "present" },
+      "The key was not found.", "MissingKey"),
+    |root: Item| if root.key == "present" { Validation.Warning } else { Validation.Error }), "checked")
+  let announced = Async.validateAsync(&Async.add(Async.create(), decorated),
+    Item{key: "absent", tags: []}).await
+  let failure = announced.errors[0]
+  let line = "contextual=" + show(contextual.errors.map(|error: Validation.Failure| error.propertyName))
+    + " severity=" + show(failure.severity) + " state=" + failure.customState
+  match Io.writeLine(line) {
+    case Ok(_) => if contextual.errors.length() == 1
+      && contextual.errors[0].propertyName == "tags[1]"
+      && failure.severity == Validation.Error && failure.customState == "checked" { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+contextual=["tags[1]"] severity=Error state=checked
+```
+
+The filter drops `"skip"` through context data and the predicate keeps only `"long"`, so the
+single failure keeps its source index. The absent key fails with the computed `Error` severity
+and the fixed `"checked"` state.
+
 ## Related
 
 - [Conditions And Sets](Conditions-And-Sets)

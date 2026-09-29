@@ -128,6 +128,68 @@ and rebuilding from nothing stays valid. Selecting `age` keeps one failure; `age
 but `zzz` is. Removing the `NotEmpty` code empties the name query, which catches one of two
 failures (`all=false`) while the single-failure query catches everything (`allSingle=true`).
 
+## Filtering by message, severity, and state
+
+Every `withX` filter has a `withoutX` mirror for asserting absence. `Testing.withMessage` and
+`Testing.withoutMessage` narrow by failure text, `withSeverity` and `withoutSeverity` by
+classification, and `withState` and `withoutState` by application state:
+
+```pudu
+module Ex20TestFilters
+
+import Std.Io as Io
+import PuduLangValidator.Result as Validation
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Number as NumberRule
+import PuduLangValidator.Rules.Text as TextRule
+import PuduLangValidator.Testing as Testing
+import PuduLangValidator.Validator as Validator
+
+type Customer = { name: Str, age: Int }
+
+fn customerValidator() -> Validator.Validator[Customer] {
+  let name = Rule.build(Rule.withCode(Rule.withMessage(
+    TextRule.notEmpty(Rule.ruleFor("name", |customer: Customer| customer.name)),
+    "Name is required."), "NameRequired"))
+  let age = Rule.build(Rule.withState(Rule.withSeverity(Rule.withCode(
+    NumberRule.greaterThanOrEqualTo(Rule.ruleFor("age", |customer: Customer| customer.age), 18),
+    "AgeCheck"), Validation.Warning), "minor"))
+  Validator.add(Validator.add(Validator.create(), name), age)
+}
+
+export fn main() -> Int {
+  let validator = customerValidator()
+  let result = Testing.testValidate(&validator, Customer{name: "", age: 3})
+  let single = Testing.testValidate(&validator, Customer{name: "Bo", age: 3})
+  let line = "msgHit=" + show(Testing.hasAny(&Testing.withMessage(Testing.forProperty(&result, "name"), "Name is required.")))
+    + " msgGone=" + show(Testing.hasNone(&Testing.withoutMessage(Testing.forProperty(&result, "name"), "Name is required.")))
+    + " warnHit=" + show(Testing.hasAny(&Testing.withSeverity(Testing.forProperty(&result, "age"), Validation.Warning)))
+    + " warnGone=" + show(Testing.hasNone(&Testing.withoutSeverity(Testing.forProperty(&result, "age"), Validation.Warning)))
+    + " stateHit=" + show(Testing.hasAny(&Testing.withState(Testing.forProperty(&result, "age"), "minor")))
+    + " stateGone=" + show(Testing.hasNone(&Testing.withoutState(Testing.forProperty(&result, "age"), "minor")))
+    + " allSingle=" + show(Testing.only(&Testing.forProperty(&single, "age")))
+  match Io.writeLine(line) {
+    case Ok(_) => if Testing.hasAny(&Testing.withMessage(Testing.forProperty(&result, "name"), "Name is required."))
+      && Testing.hasNone(&Testing.withoutMessage(Testing.forProperty(&result, "name"), "Name is required."))
+      && Testing.hasAny(&Testing.withSeverity(Testing.forProperty(&result, "age"), Validation.Warning))
+      && Testing.hasNone(&Testing.withoutSeverity(Testing.forProperty(&result, "age"), Validation.Warning))
+      && Testing.hasAny(&Testing.withState(Testing.forProperty(&result, "age"), "minor"))
+      && Testing.hasNone(&Testing.withoutState(Testing.forProperty(&result, "age"), "minor"))
+      && Testing.only(&Testing.forProperty(&single, "age")) { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+msgHit=true msgGone=true warnHit=true warnGone=true stateHit=true stateGone=true allSingle=true
+```
+
+Each filter finds its failure and each mirror confirms the absence. The single-failure query
+catches everything, so `only` answers true for it.
+
 ## Related
 
 - [Rules And Validators](Rules-And-Validators)
