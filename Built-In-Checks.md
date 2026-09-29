@@ -279,7 +279,7 @@ import PuduLangValidator.Rule as Rule
 import PuduLangValidator.Rules.Ordering as OrderingRule
 import PuduLangValidator.Validator as Validator
 
-type Probe = { low: Int, high: Int }
+type Probe = { low: Int, high: Int, mid: Int }
 
 fn orderingValidator() -> Validator.Validator[Probe] {
   let v0 = Validator.create()
@@ -291,17 +291,19 @@ fn orderingValidator() -> Validator.Validator[Probe] {
     Rule.ruleFor("high", |p: Probe| p.high), "low", |p: Probe| p.low)))
   let v5 = Validator.add(v4, Rule.build(OrderingRule.lessThanOrEqualToProperty(
     Rule.ruleFor("low", |p: Probe| p.low), "high", |p: Probe| p.high)))
-  v5
+  let v6 = Validator.add(v5, Rule.build(OrderingRule.lessThan(Rule.ruleFor("mid", |p: Probe| p.mid), 5)))
+  let v7 = Validator.add(v6, Rule.build(OrderingRule.inclusiveBetween(Rule.ruleFor("mid", |p: Probe| p.mid), 2, 4)))
+  v7
 }
 
 export fn main() -> Int {
   let validator = orderingValidator()
-  let ok = Validator.validate(&validator, Probe{low: 3, high: 5})
-  let bad = Validator.validate(&validator, Probe{low: 5, high: 1})
-  let edge = Validator.validate(&validator, Probe{low: 5, high: 5})
+  let ok = Validator.validate(&validator, Probe{low: 3, high: 5, mid: 3})
+  let bad = Validator.validate(&validator, Probe{low: 5, high: 1, mid: 5})
+  let edge = Validator.validate(&validator, Probe{low: 5, high: 5, mid: 4})
   let line = "ok=" + show(ok.isValid) + " bad=" + show(bad.errors.length()) + " edge=" + show(edge.errors.length())
   match Io.writeLine(line) {
-    case Ok(_) => if ok.isValid && bad.errors.length() == 5 && edge.errors.length() == 1 { 0 } else { 2 }
+    case Ok(_) => if ok.isValid && bad.errors.length() == 7 && edge.errors.length() == 1 { 0 } else { 2 }
     case Err(_) => 1
   }
 }
@@ -310,10 +312,10 @@ export fn main() -> Int {
 Output:
 
 ```
-ok=true bad=5 edge=1
+ok=true bad=7 edge=1
 ```
 
-The good probe passes all five rules. The bad probe fails each one exactly once. The edge probe,
+The good probe passes all seven rules. The bad probe fails each one exactly once. The edge probe,
 with both ends at 5, fails only the strict `lessThanProperty`: equality passes every inclusive
 check and fails every strict one.
 

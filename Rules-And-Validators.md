@@ -33,13 +33,25 @@ fn customerValidator() -> Validator.Validator[Customer] {
   Validator.add(Validator.add(Validator.create(), name), adult)
 }
 
+fn seniorValidator() -> Validator.Validator[Customer] {
+  Validator.add(Validator.create(), Rule.build(Rule.withMessage(
+    Rule.must(Rule.ruleFor("age", |customer: Customer| customer.age), |age: Int| age <= 120),
+    "Customers top out at 120.")))
+}
+
 export fn main() -> Int {
   let validator = customerValidator()
   let bad = Validator.validate(&validator, Customer{name: "ada", age: 16})
   let junior = Validator.validate(&validator, Customer{name: "Junior", age: 16})
+  let combined = Validator.include(seniorValidator(), &validator)
+  let ancient = Validator.validate(&combined, Customer{name: "ada", age: 200})
   let line = "bad=" + show(bad.errors.length()) + " juniorValid=" + show(junior.isValid)
+    + " included=" + show(ancient.errors.map(|failure| failure.propertyName))
   match Io.writeLine(line) {
-    case Ok(_) => if bad.errors.length() == 2 && junior.isValid { 0 } else { 2 }
+    case Ok(_) => if bad.errors.length() == 2 && junior.isValid
+      && ancient.errors.length() == 2
+      && ancient.errors[0].propertyName == "age"
+      && ancient.errors[1].propertyName == "name" { 0 } else { 2 }
     case Err(_) => 1
   }
 }
@@ -48,12 +60,14 @@ export fn main() -> Int {
 Output:
 
 ```
-bad=2 juniorValid=true
+bad=2 juniorValid=true included=["age", "name"]
 ```
 
 Two details matter here. `Rule.mustWith` receives the whole record alongside the selected value, so one property's check can read another. `Rule.withMessage` replaces the default message for the latest check only; anything you do not touch keeps its built-in text and code.
 
-Validators compose. `Validator.include` appends another validator's rules in order, and `Validator.stopOnFirst` stops a validator after the first rule that fails. Rules are immutable values, so one validator can be reused across many inputs safely.
+Validators compose. `Validator.include` appends another validator's rules in order — the seniority
+rule runs first because its validator was included first, so the ancient failure reads
+`["age", "name"]` — and `Validator.stopOnFirst` stops a validator after the first rule that fails. Rules are immutable values, so one validator can be reused across many inputs safely.
 
 ## Checks that read context, and metadata they compute
 
