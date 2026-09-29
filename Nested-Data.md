@@ -102,6 +102,7 @@ export fn main() -> Int {
   let strict = Validator.validateWith(&validator, bad, Validator.onlyRuleSets(["strict"]))
   let all = Validator.validateWith(&validator, bad,
     Validator.includeRulesNotInRuleSet(Validator.onlyRuleSets(["strict"])))
+  let open: Array[Str] = []
   let line = "covers=" + show(Selection.covers("items[]", "items[0]"))
     + " overlaps=" + show(Selection.overlaps("items", "items[0]"))
     + " relative=" + show(Selection.relative("address.street", "address"))
@@ -109,12 +110,14 @@ export fn main() -> Int {
     + " subset=" + show(subset.errors[0].propertyName)
     + " strict=" + show(strict.errors[0].propertyName)
     + " all=" + show(all.errors.length())
+    + " accepts=" + show(Validator.accepts("tags", &open, &Validator.defaults()))
   match Io.writeLine(line) {
     case Ok(_) => if Selection.covers("items[]", "items[0]")
       && Selection.overlaps("items", "items[0]")
       && Selection.relative("address.street", "address") == Some("street")
       && full.errors.length() == 2 && subset.errors.length() == 1
-      && strict.errors.length() == 1 && all.errors.length() == 3 { 0 } else { 2 }
+      && strict.errors.length() == 1 && all.errors.length() == 3
+      && Validator.accepts("tags", &open, &Validator.defaults()) { 0 } else { 2 }
     case Err(_) => 1
   }
 }
