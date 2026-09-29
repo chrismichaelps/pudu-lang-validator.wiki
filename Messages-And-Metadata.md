@@ -108,8 +108,8 @@ through `{Name}` placeholders. `Rule.withName` renames a builder for `{PropertyN
 module Ex18Args
 
 import Std.Io as Io
+import PuduLangValidator.Result as Validation
 import PuduLangValidator.Rule as Rule
-import PuduLangValidator.Rules.Number as NumberRule
 import PuduLangValidator.Validator as Validator
 
 type Customer = { name: Str, age: Int }
@@ -127,18 +127,26 @@ fn argsValidator() -> Validator.Validator[Customer] {
   let aliased = Rule.build(Rule.must(
     Rule.overridePropertyName(Rule.ruleFor("name", |customer: Customer| customer.name), "alias"),
     |name: Str| !name.isEmpty()))
-  Validator.add(Validator.add(Validator.add(Validator.create(), age), named), aliased)
+  let flagged = Rule.build(Rule.withState(Rule.withSeverity(Rule.withCode(Rule.withMessage(
+    Rule.must(Rule.ruleFor("name", |customer: Customer| customer.name), |name: Str| name != "banned"),
+    "That name is retired."), "Retired"), Validation.Warning), "legacy"))
+  Validator.add(Validator.add(Validator.add(Validator.add(Validator.create(), age), named), aliased), flagged)
 }
 
 export fn main() -> Int {
   let result = Validator.validate(&argsValidator(), Customer{name: "", age: 3})
+  let retired = Validator.validate(&argsValidator(), Customer{name: "banned", age: 30})
+  let flag = retired.errors[0]
   let line = "young=" + result.errors[0].errorMessage
     + " shown=" + result.errors[1].errorMessage
     + " alias=" + result.errors[2].propertyName
+    + " retired=" + show(flag.severity) + "/" + flag.customState
   match Io.writeLine(line) {
     case Ok(_) => if result.errors[0].errorMessage == "Too young: need 18 years, have 3."
       && result.errors[1].errorMessage == "Bad Display."
-      && result.errors[2].propertyName == "alias" { 0 } else { 2 }
+      && result.errors[2].propertyName == "alias"
+      && retired.errors.length() == 1 && flag.severity == Validation.Warning
+      && flag.customState == "legacy" { 0 } else { 2 }
     case Err(_) => 1
   }
 }
@@ -147,12 +155,13 @@ export fn main() -> Int {
 Output:
 
 ```
-young=Too young: need 18 years, have 3. shown=Bad Display. alias=alias
+young=Too young: need 18 years, have 3. shown=Bad Display. alias=alias retired=Warning/legacy
 ```
 
 The age check captures `Minimum` itself while `Actual` is computed and `Unit` is fixed, so one
 message carries all three. The renamed rule renders its display name, and the re-rooted rule
-reports `alias` instead of `name`.
+reports `alias` instead of `name`. The static `withSeverity` and `withState` fix the retired
+name's classification outright: `Warning` severity with `"legacy"` state, no computation.
 
 ## Related
 

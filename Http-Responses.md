@@ -27,6 +27,8 @@ export fn main() -> Int {
   let line = "fields=" + show(report.failures.length())
     + " problem=" + show(problem.status)
     + " http=" + show(response.status.code)
+    + " field=" + show(report.failures[0].field)
+    + " expected=" + show(report.failures[0].expected)
   match Io.writeLine(line) {
     case Ok(_) => if report.failures.length() == 1 && problem.status == 422 && response.status.code == 422 { 0 } else { 2 }
     case Err(_) => 1
@@ -37,10 +39,10 @@ export fn main() -> Int {
 Output:
 
 ```
-fields=1 problem=422 http=422
+fields=1 problem=422 http=422 field="name" expected="Text is required."
 ```
 
-`toReport` maps each failure to a faulty field with its expected message. `problem` builds the 422 problem object with an `errors` member per field. `respond` renders it as an `application/problem+json` response. HTTP stays at this boundary: the validator itself never touches the network.
+`toReport` maps each failure to a faulty field with its expected message: the empty name above becomes field `"name"` expecting `"Text is required."`. `problem` builds the 422 problem object with an `errors` member per field. `respond` renders it as an `application/problem+json` response. HTTP stays at this boundary: the validator itself never touches the network.
 
 ## Related
 
