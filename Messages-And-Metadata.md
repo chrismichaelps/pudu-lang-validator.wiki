@@ -97,6 +97,63 @@ es=Debes tener 18 años o más. | fr=You must be 18 or older.
 Spanish resolves from the catalog; French has no entry, so the caller's fallback answers. The
 `localized` rule above uses the same lookup with the record's own locale on every failure.
 
+## Arguments a check captures itself
+
+`Rule.mustWithArguments` captures named values while it decides; `Rule.withArgument` fixes one and
+`Rule.withArgumentFrom` computes one from the record and the value, and the message renders them
+through `{Name}` placeholders. `Rule.withName` renames a builder for `{PropertyName}`, and
+`Rule.overridePropertyName` re-roots a rule's failures at another path:
+
+```pudu
+module Ex18Args
+
+import Std.Io as Io
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Number as NumberRule
+import PuduLangValidator.Validator as Validator
+
+type Customer = { name: Str, age: Int }
+
+fn argsValidator() -> Validator.Validator[Customer] {
+  let age = Rule.build(Rule.withArgument(Rule.withArgumentFrom(
+    Rule.withMessage(Rule.mustWithArguments(Rule.ruleFor("age", |customer: Customer| customer.age),
+        fn(_root: Customer, age: Int) -> Option[Array[(Str, Str)]] {
+          if age >= 18 { None } else { Some([("Minimum", "18")]) }
+        }), "Too young: need \{Minimum\} \{Unit\}, have \{Actual\}."),
+    "Actual", fn(_root: Customer, age: Int) -> Str { show(age) }), "Unit", "years"))
+  let named = Rule.build(Rule.withMessage(
+    Rule.must(Rule.withName(Rule.ruleFor("name", |customer: Customer| customer.name),
+      "Display"), |name: Str| !name.isEmpty()), "Bad \{PropertyName\}."))
+  let aliased = Rule.build(Rule.must(
+    Rule.overridePropertyName(Rule.ruleFor("name", |customer: Customer| customer.name), "alias"),
+    |name: Str| !name.isEmpty()))
+  Validator.add(Validator.add(Validator.add(Validator.create(), age), named), aliased)
+}
+
+export fn main() -> Int {
+  let result = Validator.validate(&argsValidator(), Customer{name: "", age: 3})
+  let line = "young=" + result.errors[0].errorMessage
+    + " shown=" + result.errors[1].errorMessage
+    + " alias=" + result.errors[2].propertyName
+  match Io.writeLine(line) {
+    case Ok(_) => if result.errors[0].errorMessage == "Too young: need 18 years, have 3."
+      && result.errors[1].errorMessage == "Bad Display."
+      && result.errors[2].propertyName == "alias" { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+young=Too young: need 18 years, have 3. shown=Bad Display. alias=alias
+```
+
+The age check captures `Minimum` itself while `Actual` is computed and `Unit` is fixed, so one
+message carries all three. The renamed rule renders its display name, and the re-rooted rule
+reports `alias` instead of `name`.
+
 ## Related
 
 - [Rules And Validators](Rules-And-Validators)

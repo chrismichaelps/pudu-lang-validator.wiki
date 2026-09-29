@@ -150,6 +150,84 @@ age-gated name check. The name check runs for the thirty-year-old but not the tw
 With campaign data present, the context check adds its `Info` failure. Stopping after the first
 failing rule keeps just the adult failure for the kid.
 
+## Skipping with unless, and running everything
+
+`Rule.unless` is `Rule.when` with the condition flipped, and `Rule.unlessCurrent` flips only the
+latest check the way `Rule.whenCurrent` guards it. `Advanced.unless` does the same for a finished
+rule. `Validator.allRuleSets` runs every rule, named or not, where `Validator.onlyRuleSets` runs
+exactly the named ones:
+
+```pudu
+module Ex19Unless
+
+import Std.Io as Io
+import PuduLangValidator.Advanced as Advanced
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Text as TextRule
+import PuduLangValidator.Validator as Validator
+
+type Customer = { name: Str, age: Int }
+
+fn unlessValidator() -> Validator.Validator[Customer] {
+  Validator.add(Validator.create(), Rule.build(Rule.unless(
+    Rule.must(Rule.ruleFor("name", |customer: Customer| customer.name), |name: Str| !name.isEmpty()),
+    |customer: Customer| customer.age < 13)))
+}
+
+fn currentValidator() -> Validator.Validator[Customer] {
+  Validator.add(Validator.create(), Rule.build(Rule.unlessCurrent(
+    Rule.must(Rule.must(Rule.ruleFor("name", |customer: Customer| customer.name),
+      |name: Str| name.length() >= 2), |name: Str| !name.isEmpty()),
+    |customer: Customer| customer.age < 13)))
+}
+
+fn advancedValidator() -> Validator.Validator[Customer] {
+  Validator.add(Validator.create(), Advanced.unless(
+    Rule.build(Rule.must(Rule.ruleFor("name", |customer: Customer| customer.name),
+      |name: Str| name == "Ada")),
+    |customer: Customer| customer.age < 13))
+}
+
+fn setsValidator() -> Validator.Validator[Customer] {
+  let id = Rule.build(TextRule.notEmpty(Rule.ruleFor("name", |customer: Customer| customer.name)))
+  let strict = Rule.build(Rule.inRuleSet(
+    TextRule.notEmpty(Rule.ruleFor("name", |customer: Customer| customer.name)), "strict"))
+  Validator.add(Validator.add(Validator.create(), id), strict)
+}
+
+export fn main() -> Int {
+  let kid = Customer{name: "", age: 3}
+  let adult = Customer{name: "", age: 30}
+  let unlessKid = Validator.validate(&unlessValidator(), kid)
+  let unlessAdult = Validator.validate(&unlessValidator(), adult)
+  let currentKid = Validator.validate(&currentValidator(), kid)
+  let currentAdult = Validator.validate(&currentValidator(), adult)
+  let advancedKid = Validator.validate(&advancedValidator(), Customer{name: "Bo", age: 3})
+  let advancedAdult = Validator.validate(&advancedValidator(), Customer{name: "Bo", age: 30})
+  let all = Validator.validateWith(&setsValidator(), kid, Validator.allRuleSets())
+  let line = "unlessKid=" + show(unlessKid.isValid) + " unlessAdult=" + show(unlessAdult.isValid)
+    + " currentKid=" + show(currentKid.errors.length()) + " currentAdult=" + show(currentAdult.errors.length())
+    + " advancedKid=" + show(advancedKid.isValid) + " advancedAdult=" + show(advancedAdult.isValid)
+    + " all=" + show(all.errors.length())
+  match Io.writeLine(line) {
+    case Ok(_) => if unlessKid.isValid && !unlessAdult.isValid
+      && currentKid.errors.length() == 1 && currentAdult.errors.length() == 2
+      && advancedKid.isValid && !advancedAdult.isValid && all.errors.length() == 2 { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+unlessKid=true unlessAdult=false currentKid=1 currentAdult=2 advancedKid=true advancedAdult=false all=2
+```
+
+The empty name is skipped for the kid and fails for the adult. The latest-only variant runs one
+check for the kid and both for the adult. The built-rule variant skips the whole rule for the kid.
+Running all sets reports both the default and the named failure.
+
 ## Related
 
 - [Rules And Validators](Rules-And-Validators)
