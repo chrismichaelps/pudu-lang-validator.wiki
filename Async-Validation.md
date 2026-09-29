@@ -212,6 +212,149 @@ The filter drops `"skip"` through context data and the predicate keeps only `"lo
 single failure keeps its source index. The absent key fails with the computed `Error` severity
 and the fixed `"checked"` state.
 
+## Nested async children
+
+`Async.setValidatorAsync` awaits one nested validator, `Async.setOptionalValidatorAsync` skips an
+absent one, and `Async.forEachValidatorAsync` awaits one per array element, each keeping its source
+index. A child built only from named rules stays silent in the default run; `Async.inRuleSet`
+files an async rule under a name and the static `withSeverity` fixes its classification:
+
+```pudu
+module Ex24AsyncChild
+
+import Std.Io as Io
+import PuduLangValidator.Async as Async
+import PuduLangValidator.Result as Validation
+import PuduLangValidator.Validator as Validator
+
+type Child = { code: Str }
+
+type Root = { tag: Str, child: Child, items: Array[Child], note: Option[Child] }
+
+async fn codeMatches(_root: Child, code: Str) -> Bool { code == "ok" }
+
+fn childValidator() -> Async.AsyncValidator[Child] {
+  Async.add(Async.create(), Async.mustAsync("code", |child: Child| child.code,
+    codeMatches, "Code differs.", "Code"))
+}
+
+fn parentValidator() -> Async.AsyncValidator[Root] {
+  let child = childValidator()
+  let direct = Async.setValidatorAsync("child", |root: Root| root.child, child)
+  let each = Async.forEachValidatorAsync("items", |root: Root| root.items, childValidator())
+  let maybe = Async.setOptionalValidatorAsync("note", |root: Root| root.note, childValidator())
+  let named = Async.inRuleSet(Async.withSeverity(
+    Async.mustAsync("tag", |root: Root| root.tag,
+      async fn(_root: Root, tag: Str) -> Bool { tag == "x" }, "Tag unknown.", "Tag"),
+    Validation.Warning), "priority")
+  Async.add(Async.add(Async.add(Async.add(Async.create(), direct), each), maybe), named)
+}
+
+export async fn main() -> Int {
+  let validator = parentValidator()
+  let root = Root{tag: "y", child: Child{code: "bad"},
+    items: [Child{code: "ok"}, Child{code: "bad"}], note: None}
+  let nested = Async.validateAsync(&validator, root).await
+  let chosen = Async.validateAsyncWith(&validator, root, Validator.onlyRuleSets(["priority"])).await
+  let line = "nested=" + show(nested.errors.map(|failure: Validation.Failure| failure.propertyName))
+    + " priority=" + show(chosen.errors[0].severity)
+  match Io.writeLine(line) {
+    case Ok(_) => if nested.errors.length() == 2
+      && nested.errors[0].propertyName == "child.code"
+      && nested.errors[1].propertyName == "items[1].code"
+      && chosen.errors.length() == 1 && chosen.errors[0].severity == Validation.Warning { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+nested=["child.code", "items[1].code"] priority=Warning
+```
+
+The direct child and the second item fail with prefixed paths while the absent note stays silent
+and the named tag rule waits. Under the `priority` set only the tag rule runs, failing with its
+fixed `Warning` severity.
+
+## Awaited gates before any rule
+
+`Async.withPreValidation` installs a synchronous root callback and `Async.withPreValidationAsync`
+an awaited one that also reads context data; either answers `None` to continue or `Some(failures)`
+to return immediately. `Async.when` runs its rule only while its sync condition holds:
+
+```pudu
+module Ex25AsyncPreflight
+
+import Std.Io as Io
+import Std.Json as Json
+import Std.Map as Map
+import PuduLangValidator.Async as Async
+import PuduLangValidator.Result as Validation
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Validator as Validator
+
+type Item = { key: Str, enabled: Bool }
+
+async fn keyExists(_root: Item, key: Str) -> Bool { key == "present" }
+
+fn blocked() -> Array[Validation.Failure] {
+  [Validation.Failure{propertyName: "", errorMessage: "Blocked.",
+    errorCode: "Blocked", severity: Validation.Error, customState: ""}]
+}
+
+export async fn main() -> Int {
+  let check = Async.mustAsync("key", |item: Item| item.key, keyExists,
+    "The key was not found.", "MissingKey")
+  let syncGate = Async.withPreValidation(Async.add(Async.create(), check),
+    fn(item: Item) -> Option[Array[Validation.Failure]] {
+      if item.key == "Blocked" { Some(blocked()) } else { None }
+    })
+  let syncBlocked = Async.validateAsync(&syncGate, Item{key: "Blocked", enabled: true}).await
+  let syncPlain = Async.validateAsync(&syncGate, Item{key: "absent", enabled: true}).await
+  let asyncGate = Async.withPreValidationAsync(Async.add(Async.create(), check),
+    async fn(item: Item, data: Rule.ContextData) -> Option[Array[Validation.Failure]] {
+      match Map.get(&data, "expected") {
+        case Some(Json.Text(wanted)) => if item.key == wanted { None } else {
+            Some([Validation.Failure{propertyName: "key", errorMessage: "Unexpected key.",
+              errorCode: "Unexpected", severity: Validation.Error, customState: ""}]) }
+        case _ => None
+      }
+    })
+  let data: Rule.ContextData = mapOf([("expected", Json.Text("present"))])
+  let asyncEarly = Async.validateAsyncWithData(&asyncGate,
+    Item{key: "ghost", enabled: true}, Validator.defaults(), data).await
+  let asyncPass = Async.validateAsyncWithData(&asyncGate,
+    Item{key: "present", enabled: true}, Validator.defaults(), data).await
+  let gated = Async.when(check, |item: Item| item.enabled)
+  let gatedSkip = Async.validateAsync(&Async.add(Async.create(), gated),
+    Item{key: "absent", enabled: false}).await
+  let gatedRun = Async.validateAsync(&Async.add(Async.create(), gated),
+    Item{key: "absent", enabled: true}).await
+  let line = "sync=" + show(syncBlocked.errors[0].errorCode) + "/" + show(syncPlain.errors[0].errorCode)
+    + " async=" + show(asyncEarly.errors[0].errorCode) + "/" + show(asyncPass.isValid)
+    + " gated=" + show(gatedSkip.isValid) + "/" + show(gatedRun.isValid)
+  match Io.writeLine(line) {
+    case Ok(_) => if syncBlocked.errors[0].errorCode == "Blocked"
+      && syncPlain.errors[0].errorCode == "MissingKey"
+      && asyncEarly.errors[0].errorCode == "Unexpected" && asyncPass.isValid
+      && gatedSkip.isValid && !gatedRun.isValid { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+sync="Blocked"/"MissingKey" async="Unexpected"/true gated=true/false
+```
+
+The blocked key is refused before any rule runs while the plain miss falls through to the key
+check. The awaited gate refuses the stranger from context data and passes the invited key on to
+its rule. The gated check is skipped while disabled and fails while enabled.
+
 ## Related
 
 - [Conditions And Sets](Conditions-And-Sets)

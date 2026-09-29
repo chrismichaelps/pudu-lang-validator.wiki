@@ -4,7 +4,7 @@
 
 # Worked Programs
 
-Every chapter's program in one place. Each module below is complete: save it as `src/<Name>.pudu` in a project with `@chrismichaelps/pudu-lang-validator@0.1.1` installed, then `pudu check` and `pudu run` it. All twenty-three were verified against 0.1.1.
+Every chapter's program in one place. Each module below is complete: save it as `src/<Name>.pudu` in a project with `@chrismichaelps/pudu-lang-validator@0.1.1` installed, then `pudu check` and `pudu run` it. All twenty-five were verified against 0.1.1.
 
 | Program | Chapter | What it shows |
 | --- | --- | --- |
@@ -31,6 +31,8 @@ Every chapter's program in one place. Each module below is complete: save it as 
 | `Ex21AsyncDecor` | [Async Validation](Async-Validation) | Context-aware collections and computed metadata |
 | `Ex22Collection` | [Nested Data](Nested-Data) | Filtered and custom-indexed collection paths |
 | `Ex23Ordering` | [Built In Checks](Built-In-Checks) | Ordering bounds and sibling comparisons |
+| `Ex24AsyncChild` | [Async Validation](Async-Validation) | Nested async children and named async sets |
+| `Ex25AsyncPreflight` | [Async Validation](Async-Validation) | Awaited gates before any async rule |
 
 Run one:
 

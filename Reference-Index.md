@@ -36,7 +36,7 @@ Full function signatures carry `///` documentation for the language server; hove
 | --- | --- |
 | `Rule.ruleFor`, `Rule.must`, `Rule.build`, `Validator.create`, `Validator.add`, `Validator.validate` | [Getting Started](Getting-Started) |
 | `Rule.mustWith`, `Rule.withMessage`, `Rule.withCode`, `Validator.include` | [Rules And Validators](Rules-And-Validators) |
-| `Rule.mustWithContext`, `Rule.withMessageFrom`, `Rule.withSeverityFrom`, `Rule.withStateFrom`, `Rule.stopOnFirst`, `Rule.whenCurrent`, `Validator.validateWithData` | [Rules And Validators](Rules-And-Validators) |
+| `Rule.mustWithContext`, `Rule.withMessageFrom`, `Rule.withSeverityFrom`, `Rule.withStateFrom`, `Rule.stopOnFirst`, `Rule.whenCurrent`, `Validator.validateWithData`, `Validator.include` | [Rules And Validators](Rules-And-Validators) |
 | `Text.emailAddress`, `Text.matches`, `Text.creditCard`, `Text.enumName`, `Presence.*`, `Decimal.precisionScale`, `Comparison.oneOf`, `Comparison.equalToProperty`, `Ordering.greaterThanProperty`, `Child.setOptionalValidator`, `Case.forCase` | [Built In Checks](Built-In-Checks) |
 | `Number.*`, `Text.length`, `Text.empty`, `Ordering.*`, `Comparison.equal`, `Comparison.notEqual`, `Collection.notEmpty`, `Collection.empty`, `Collection.forEach`, element chains | [Built In Checks](Built-In-Checks) |
 | `Child.setValidator`, `Child.forEachValidator`, `Validator.includeProperties` | [Nested Data](Nested-Data) |
@@ -47,6 +47,7 @@ Full function signatures carry `///` documentation for the language server; hove
 | `Localization.messageFor` | [Messages And Metadata](Messages-And-Metadata) |
 | `Async.mustAsync`, `Async.mustAsyncWithContext`, `Async.fromSync`, `Async.validateAsync`, `Async.validateAsyncWith` | [Async Validation](Async-Validation) |
 | `Async.forEachAsync`, `Async.forEachWhereAsync`, `Async.whenAsync`, `Async.customAsync`, `Async.stopOnFirst`, `Async.validateAsyncWithData` | [Async Validation](Async-Validation) |
+| `Async.setValidatorAsync`, `Async.setOptionalValidatorAsync`, `Async.forEachValidatorAsync`, `Async.inRuleSet`, `Async.when`, `Async.withPreValidation`, `Async.withPreValidationAsync` | [Async Validation](Async-Validation) |
 | `Testing.testValidate`, `Testing.forProperty`, `Testing.withCode`, `Testing.hasAny`, `Testing.hasNone`, `Testing.hasErrorFor`, `Testing.hasCode`, `Testing.onlyErrorsFor` | [Testing Results](Testing-Results) |
 | `Testing.withMessage`, `Testing.withoutMessage`, `Testing.withSeverity`, `Testing.withoutSeverity`, `Testing.withState`, `Testing.withoutState` | [Testing Results](Testing-Results) |
 | `Rule.withArgument`, `Rule.withArgumentFrom`, `Rule.withName`, `Rule.overridePropertyName` | [Messages And Metadata](Messages-And-Metadata) |
