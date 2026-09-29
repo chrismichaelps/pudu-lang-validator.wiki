@@ -50,9 +50,9 @@ Full function signatures carry `///` documentation for the language server; hove
 | `Async.setValidatorAsync`, `Async.setOptionalValidatorAsync`, `Async.forEachValidatorAsync`, `Async.inRuleSet`, `Async.when`, `Async.withPreValidation`, `Async.withPreValidationAsync` | [Async Validation](Async-Validation) |
 | `Testing.testValidate`, `Testing.forProperty`, `Testing.withCode`, `Testing.hasAny`, `Testing.hasNone`, `Testing.hasErrorFor`, `Testing.hasCode`, `Testing.onlyErrorsFor` | [Testing Results](Testing-Results) |
 | `Testing.withMessage`, `Testing.withoutMessage`, `Testing.withSeverity`, `Testing.withoutSeverity`, `Testing.withState`, `Testing.withoutState` | [Testing Results](Testing-Results) |
-| `Rule.withArgument`, `Rule.withArgumentFrom`, `Rule.withName`, `Rule.overridePropertyName` | [Messages And Metadata](Messages-And-Metadata) |
+| `Rule.withArgument`, `Rule.withArgumentFrom`, `Rule.withName`, `Rule.overridePropertyName`, `Rule.withSeverity`, `Rule.withState` | [Messages And Metadata](Messages-And-Metadata) |
 | `Rule.unless`, `Rule.unlessCurrent`, `Advanced.unless`, `Validator.allRuleSets` | [Conditions And Sets](Conditions-And-Sets) |
-| `Collection.forEachWhere`, `Collection.forEachWhereIndexed` | [Nested Data](Nested-Data) |
+| `Collection.forEachWhere`, `Collection.forEachWhereIndexed`, `Collection.stopOnFirst` | [Nested Data](Nested-Data) |
 | `Async.forEachWhereAsyncWithContext`, `Async.withSeverityFrom`, `Async.withStateFrom` | [Async Validation](Async-Validation) |
 | `Ordering.greaterThanOrEqualTo`, `Ordering.exclusiveBetween`, `Ordering.lessThanProperty`, `Ordering.greaterThanOrEqualToProperty`, `Ordering.lessThanOrEqualToProperty`, `PuduLangValidator.version`, `Validator.accepts` | [Built In Checks](Built-In-Checks) |
 | `Result.messages`, `Result.forProperty`, `Result.toDictionary`, `Result.toResult`, `Result.fromFailures`, `Testing.testValidateWith`, `Testing.hasNoErrorFor`, `Testing.only` | [Testing Results](Testing-Results) |

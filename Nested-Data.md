@@ -166,13 +166,22 @@ export fn main() -> Int {
   let basket = Basket{lines: ["skip", "no", "skip", "yes!"]}
   let kept = Validator.validate(&whereValidator(), basket)
   let indexed = Validator.validate(&indexedValidator(), basket)
+  let chained = Collection.stopOnFirst(Collection.must(
+    Collection.ruleForEach("lines", |basket: Basket| basket.lines),
+    |line: Str| !line.isEmpty()))
+  let stopping = Collection.withMessage(Collection.must(chained, |line: Str| line.length() >= 3),
+    "Line is short.")
+  let stopped = Validator.validate(&Validator.add(Validator.create(),
+    Collection.buildEach(stopping)), Basket{lines: ["", "ok"]})
   let line = "kept=" + show(kept.errors.map(|error: Validation.Failure| error.propertyName))
     + " indexed=" + show(indexed.errors.map(|error: Validation.Failure| error.propertyName))
     + " message=" + indexed.errors[0].errorMessage
+    + " stopped=" + show(stopped.errors.length())
   match Io.writeLine(line) {
     case Ok(_) => if kept.errors.length() == 1 && kept.errors[0].propertyName == "lines[1]"
       && indexed.errors.length() == 1 && indexed.errors[0].propertyName == "lines[at-1]"
-      && indexed.errors[0].errorMessage == "Bad line at 1." { 0 } else { 2 }
+      && indexed.errors[0].errorMessage == "Bad line at 1."
+      && stopped.errors.length() == 2 { 0 } else { 2 }
     case Err(_) => 1
   }
 }
@@ -181,12 +190,14 @@ export fn main() -> Int {
 Output:
 
 ```
-kept=["lines[1]"] indexed=["lines[at-1]"] message=Bad line at 1.
+kept=["lines[1]"] indexed=["lines[at-1]"] message=Bad line at 1. stopped=2
 ```
 
 `"skip"` never reaches the predicate in either validator. `"no"` fails at its source index `1`;
 the indexed validator reports the same element as `lines[at-1]` while `CollectionIndex` still
-renders the numeric position in the message.
+renders the numeric position in the message. The chained rule (`ruleForEach`, `must`, `stopOnFirst`,
+`buildEach`) stops each element at its first failure: the empty line reports once instead of twice,
+so the two lines yield two failures.
 
 ## Related
 
