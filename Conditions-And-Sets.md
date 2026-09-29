@@ -64,6 +64,92 @@ loose=true strict=1 teen=true blocked="Blocked"
 
 The default run passes the three-year-old because the age rule sits in the `strict` set. The guarded name rule only runs for adults. The prevalidation answer arrives without running any rule at all. `Rule.stopOnFirst` and `Validator.stopOnFirst` give the same early-exit shape inside one rule chain and across a whole validator.
 
+## Whole-record checks with Advanced
+
+`Advanced.custom` answers failures for the whole record at once instead of one selected property;
+`Advanced.customWithContext` also reads the immutable context data. `Advanced.dependent` runs its
+second rule only when the first yields nothing, so a ceiling is never measured against a nonsense
+floor. `Advanced.when` and `Advanced.unless` guard a finished rule the way `Rule.when` guards a
+builder. `Validator.stopOnFirst` ends the whole validator after its first failing rule:
+
+```pudu
+module Ex11Advanced
+
+import Std.Io as Io
+import Std.Json as Json
+import Std.Map as Map
+import PuduLangValidator.Advanced as Advanced
+import PuduLangValidator.Result as Validation
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Number as NumberRule
+import PuduLangValidator.Validator as Validator
+
+type Customer = { name: Str, age: Int }
+
+fn adult() -> Rule.Rule[Customer] {
+  Advanced.custom("adult", fn(customer: Customer) -> Array[Validation.Failure] {
+    if customer.age >= 18 { [] } else { [Validation.Failure{
+      propertyName: "age", errorMessage: "Must be an adult.",
+      errorCode: "Adult", severity: Validation.Error, customState: "" }] }
+  })
+}
+
+fn campaign() -> Rule.Rule[Customer] {
+  Advanced.customWithContext("campaign",
+    fn(_root: Customer, data: Rule.ContextData) -> Array[Validation.Failure] {
+      match Map.get(&data, "campaign") {
+        case Some(Json.Text(tag)) => [Validation.Failure{
+            propertyName: "campaign", errorMessage: "Campaign " + tag + " needs review.",
+            errorCode: "Campaign", severity: Validation.Info, customState: tag }]
+        case _ => []
+      }
+    })
+}
+
+fn saneAge() -> Rule.Rule[Customer] {
+  let floor = Rule.build(NumberRule.greaterThanOrEqualTo(Rule.ruleFor("age", |customer: Customer| customer.age), 0))
+  let ceiling = Rule.build(NumberRule.lessThanOrEqualTo(Rule.ruleFor("age", |customer: Customer| customer.age), 150))
+  Advanced.dependent(floor, ceiling)
+}
+
+fn vipOnly() -> Rule.Rule[Customer] {
+  Advanced.when(Rule.build(Rule.must(Rule.ruleFor("name", |customer: Customer| customer.name),
+    |name: Str| name == "Ada")), |customer: Customer| customer.age >= 21)
+}
+
+export fn main() -> Int {
+  let validator = Validator.add(Validator.add(Validator.add(Validator.add(
+    Validator.create(), adult()), saneAge()), vipOnly()), campaign())
+  let kid = Validator.validate(&validator, Customer{name: "Bo", age: 3})
+  let senior = Validator.validate(&validator, Customer{name: "Bo", age: 200})
+  let vipSkip = Validator.validate(&validator, Customer{name: "Bo", age: 20})
+  let vipHit = Validator.validate(&validator, Customer{name: "Bo", age: 30})
+  let data: Rule.ContextData = mapOf([("campaign", Json.Text("spring"))])
+  let flagged = Validator.validateWithData(&validator, Customer{name: "Ada", age: 30}, Validator.defaults(), data)
+  let halted = Validator.validate(&Validator.stopOnFirst(validator), Customer{name: "Bo", age: 3})
+  let line = "kid=" + show(kid.errors.length()) + " senior=" + show(senior.errors.length())
+    + " vipSkip=" + show(vipSkip.isValid) + " vipHit=" + show(vipHit.isValid)
+    + " campaign=" + show(flagged.errors.length()) + " halted=" + show(halted.errors.length())
+  match Io.writeLine(line) {
+    case Ok(_) => if kid.errors.length() == 1 && senior.errors.length() == 2
+      && vipSkip.isValid && !vipHit.isValid && flagged.errors.length() == 1
+      && halted.errors.length() == 1 { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+kid=1 senior=2 vipSkip=true vipHit=false campaign=1 halted=1
+```
+
+The three-year-old fails only the adult check; the 200-year-old fails the ceiling and the
+age-gated name check. The name check runs for the thirty-year-old but not the twenty-year-old.
+With campaign data present, the context check adds its `Info` failure. Stopping after the first
+failing rule keeps just the adult failure for the kid.
+
 ## Related
 
 - [Rules And Validators](Rules-And-Validators)
