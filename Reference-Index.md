@@ -30,6 +30,20 @@ Every module in `@chrismichaelps/pudu-lang-validator@0.1.1`, with its chapter.
 
 Full function signatures carry `///` documentation for the language server; hover any name in an editor to read it. The per-module design notes live in the repository `wiki/src` mirrors.
 
+## Core types
+
+| Type | Shape |
+| --- | --- |
+| `Result.Failure` | `propertyName`, `errorMessage`, `errorCode`, `severity`, `customState` |
+| `Result.ValidationResult` | `isValid`, `errors` in declaration order |
+| `Result.Severity` | `Error`, `Warning`, `Info` |
+| `Validator.Validator` | `rules`, `stop`, `preflight` |
+| `Validator.Options` | `properties`, `ruleSets`, `includeDefault` |
+| `Rule.ContextData` | `Map[Str, Json.Json]`, threaded unchanged through every check |
+| `Localization.Catalog` | Messages keyed by lowercased locale and code |
+| `Async.AsyncRule` | `name`, `ruleSets`, `severityOverride`, `stateOverride`, `run` |
+| `Async.AsyncValidator` | `rules`, `stop`, `preflight` |
+
 ## Key functions by chapter
 
 | Function | Chapter |
