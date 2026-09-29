@@ -53,6 +53,99 @@ bad=2 chosen=1
 
 Async validators keep the sync habits: named rule sets, property selection, child validators (`setValidatorAsync`, `setOptionalValidatorAsync`, `forEachValidatorAsync`), per-element collection checks, `when`/`whenAsync` conditions, severity and state overrides, and a prevalidation hook with sync (`withPreValidation`) and awaited (`withPreValidationAsync`) forms. Failures arrive in declaration order either way, so sync and async results read the same.
 
+## Filters, conditions, and custom async checks
+
+`Async.forEachAsync` checks every array element; `Async.forEachWhereAsync` checks only the ones
+its filter keeps. `Async.whenAsync` awaits a context-aware condition before running its rule, and
+`Async.customAsync` lets an awaited callback report its own structured failures. `Async.stopOnFirst`
+ends the validator after its first failing rule, and `Async.mustAsyncWithContext` reads the same
+immutable data the sync `validateWithData` entry points supply:
+
+```pudu
+module Ex14AsyncMore
+
+import Std.Io as Io
+import Std.Json as Json
+import Std.Map as Map
+import PuduLangValidator.Async as Async
+import PuduLangValidator.Result as Validation
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Validator as Validator
+
+type Item = { key: Str, tags: Array[Str] }
+
+async fn rejectSkipAndShort(_root: Item, tag: Str) -> Bool { tag != "skip" && tag.length() >= 3 }
+
+async fn included(tag: Str) -> Bool { tag != "skip" }
+
+async fn keyExists(_root: Item, key: Str) -> Bool { key == "present" }
+
+export async fn main() -> Int {
+  let every = Async.forEachAsync("tags", |item: Item| item.tags, rejectSkipAndShort,
+    "Tag is short.", "TagLength")
+  let kept = Async.forEachWhereAsync("tags", |item: Item| item.tags, included, rejectSkipAndShort,
+    "Tag is short.", "TagLength")
+  let stocked = Item{key: "present", tags: ["skip", "x", "longer"]}
+  let all = Async.validateAsync(&Async.add(Async.create(), every), stocked).await
+  let some = Async.validateAsync(&Async.add(Async.create(), kept), stocked).await
+  let conditional = Async.whenAsync(
+    Async.mustAsync("key", |item: Item| item.key, keyExists, "The key was not found.", "MissingKey"),
+    async fn(root: Item, _data: Rule.ContextData) -> Bool { !root.tags.isEmpty() })
+  let skipped = Async.validateAsync(&Async.add(Async.create(), conditional),
+    Item{key: "absent", tags: []}).await
+  let ran = Async.validateAsync(&Async.add(Async.create(), conditional),
+    Item{key: "absent", tags: ["x"]}).await
+  let custom = Async.customAsync("root",
+    async fn(root: Item, _data: Rule.ContextData) -> Array[Validation.Failure] {
+      if root.key == "present" { [] } else { [Validation.Failure{
+        propertyName: "root", errorMessage: "Root failed.", errorCode: "Root",
+        severity: Validation.Error, customState: "" }] }
+    })
+  let customBad = Async.validateAsync(&Async.add(Async.create(), custom),
+    Item{key: "absent", tags: []}).await
+  let first = Async.mustAsync("key", |item: Item| item.key, keyExists, "Missing key.", "MissingKey")
+  let second = Async.mustAsync("other", |item: Item| item.key, keyExists, "Missing other.", "MissingOther")
+  let stopped = Async.validateAsync(&Async.stopOnFirst(Async.add(Async.add(Async.create(), first), second)),
+    Item{key: "absent", tags: []}).await
+  let flowing = Async.validateAsync(&Async.add(Async.add(Async.create(), first), second),
+    Item{key: "absent", tags: []}).await
+  let invited = Async.mustAsyncWithContext("key", |item: Item| item.key,
+    async fn(_root: Item, key: Str, data: Rule.ContextData) -> Bool {
+      match Map.get(&data, "expected") {
+        case Some(Json.Text(wanted)) => key == wanted
+        case _ => false
+      }
+    }, "Key is not invited.", "Invited")
+  let strangers = Async.validateAsyncWithData(&Async.add(Async.create(), invited),
+    Item{key: "ghost", tags: []}, Validator.defaults(),
+    mapOf([("expected", Json.Text("present"))])).await
+  let line = "every=" + show(all.errors.length()) + " kept=" + show(some.errors.length())
+    + " skipped=" + show(skipped.errors.length()) + " ran=" + show(ran.errors.length())
+    + " custom=" + show(customBad.errors[0].errorCode)
+    + " stopped=" + show(stopped.errors.length()) + " flowing=" + show(flowing.errors.length())
+    + " strangers=" + show(strangers.errors.length())
+  match Io.writeLine(line) {
+    case Ok(_) => if all.errors.length() == 2 && some.errors.length() == 1
+      && skipped.errors.length() == 0 && ran.errors.length() == 1
+      && customBad.errors[0].errorCode == "Root"
+      && stopped.errors.length() == 1 && flowing.errors.length() == 2
+      && strangers.errors.length() == 1 { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+every=2 kept=1 skipped=0 ran=1 custom="Root" stopped=1 flowing=2 strangers=1
+```
+
+Both `"skip"` and `"x"` fail the unfiltered check; the filter keeps only `"x"`. The gated key check
+is skipped for the empty tag list and runs for the stocked one. The custom check names its own
+code, the stopped validator keeps one failure where the flowing one keeps two, and the stranger
+fails the invitation check from context data.
+
 ## Related
 
 - [Conditions And Sets](Conditions-And-Sets)
