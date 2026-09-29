@@ -65,6 +65,72 @@ The empty street fails as `address.street`; the zero quantity fails as `items[0]
 
 `Case.forCase` dispatches on one variant of an `Option` value with its own validator, which is how a record with alternative shapes stays typed.
 
+## Selecting what runs
+
+`Selection.covers` asks whether a request reaches a concrete path or its descendants;
+`Selection.overlaps` asks whether a rule and a request meet at a path boundary; `Selection.relative`
+strips a child prefix back off. `Validator.includeProperties` runs only overlapping rules,
+`Validator.onlyRuleSets` runs exactly the named sets, and `Validator.includeRulesNotInRuleSet`
+adds the default rules back to a named selection:
+
+```pudu
+module Ex12Selection
+
+import Std.Io as Io
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Collection as CollectionRule
+import PuduLangValidator.Rules.Text as TextRule
+import PuduLangValidator.Selection as Selection
+import PuduLangValidator.Validator as Validator
+
+type Order = { id: Str, tags: Array[Str], note: Str }
+
+fn orderValidator() -> Validator.Validator[Order] {
+  let id = Rule.build(TextRule.notEmpty(Rule.ruleFor("id", |order: Order| order.id)))
+  let tags = Rule.build(CollectionRule.countBetween(Rule.ruleFor("tags", |order: Order| order.tags), 1, 2))
+  let note = Rule.build(Rule.inRuleSet(
+    TextRule.notEmpty(Rule.ruleFor("note", |order: Order| order.note)), "strict"))
+  Validator.add(Validator.add(Validator.add(Validator.create(), id), tags), note)
+}
+
+export fn main() -> Int {
+  let validator = orderValidator()
+  let bad = Order{id: "", tags: [], note: ""}
+  let full = Validator.validate(&validator, bad)
+  let subset = Validator.validateWith(&validator, bad,
+    Validator.includeProperties(Validator.defaults(), ["tags"]))
+  let strict = Validator.validateWith(&validator, bad, Validator.onlyRuleSets(["strict"]))
+  let all = Validator.validateWith(&validator, bad,
+    Validator.includeRulesNotInRuleSet(Validator.onlyRuleSets(["strict"])))
+  let line = "covers=" + show(Selection.covers("items[]", "items[0]"))
+    + " overlaps=" + show(Selection.overlaps("items", "items[0]"))
+    + " relative=" + show(Selection.relative("address.street", "address"))
+    + " full=" + show(full.errors.length())
+    + " subset=" + show(subset.errors[0].propertyName)
+    + " strict=" + show(strict.errors[0].propertyName)
+    + " all=" + show(all.errors.length())
+  match Io.writeLine(line) {
+    case Ok(_) => if Selection.covers("items[]", "items[0]")
+      && Selection.overlaps("items", "items[0]")
+      && Selection.relative("address.street", "address") == Some("street")
+      && full.errors.length() == 2 && subset.errors.length() == 1
+      && strict.errors.length() == 1 && all.errors.length() == 3 { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+covers=true overlaps=true relative=Some("street") full=2 subset="tags" strict="note" all=3
+```
+
+The default run skips the named note rule and reports the two unnamed failures. Selecting `tags`
+keeps only it; selecting the `strict` set keeps only the note; adding the default rules back runs
+all three. `Validator.validateWithData` threads the same options alongside immutable context data,
+as [Rules And Validators](Rules-And-Validators) shows.
+
 ## Related
 
 - [Built In Checks](Built-In-Checks)

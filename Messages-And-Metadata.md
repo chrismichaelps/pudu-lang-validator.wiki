@@ -59,6 +59,44 @@ es=Debes tener 18 años o más. | argued=Too young: need 18 years.
 
 Every failure also carries a stable `errorCode`, a `severity`, and a `customState` string for application use. `Rule.withSeverity` and `Rule.withState` fix them; `Rule.withSeverityFrom` and `Rule.withStateFrom` compute them from the record and the selected value, so one rule can warn for small problems and error for large ones. Three placeholders are always available: `{PropertyName}`, `{PropertyPath}`, and `{PropertyValue}`.
 
+## Looking a message up directly
+
+`Localization.messageFor` reads one entry from a catalog without validating anything: the
+record's locale, a failure code, and a fallback for a missing entry. Locales match
+case-insensitively, so `"ES"` finds the `"es"` entry:
+
+```pudu
+module Ex16Catalog
+
+import Std.Io as Io
+import PuduLangValidator.Localization as Localization
+
+fn catalog() -> Localization.Catalog {
+  Localization.withMessage(Localization.withMessage(Localization.empty(),
+    "en", "AgeCheck", "You must be 18 or older."), "es", "AgeCheck", "Debes tener 18 años o más.")
+}
+
+export fn main() -> Int {
+  let texts = catalog()
+  let spanish = Localization.messageFor(&texts, "es", "AgeCheck", "You must be 18 or older.")
+  let missing = Localization.messageFor(&texts, "fr", "AgeCheck", "You must be 18 or older.")
+  let line = "es=" + spanish + " | fr=" + missing
+  match Io.writeLine(line) {
+    case Ok(_) => if spanish == "Debes tener 18 años o más." && missing == "You must be 18 or older." { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+es=Debes tener 18 años o más. | fr=You must be 18 or older.
+```
+
+Spanish resolves from the catalog; French has no entry, so the caller's fallback answers. The
+`localized` rule above uses the same lookup with the record's own locale on every failure.
+
 ## Related
 
 - [Rules And Validators](Rules-And-Validators)
