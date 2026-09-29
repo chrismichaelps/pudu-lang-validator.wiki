@@ -123,13 +123,67 @@ export fn main() -> Int {
 Output:
 
 ```
-covers=true overlaps=true relative=Some("street") full=2 subset="tags" strict="note" all=3
+covers=true overlaps=true relative=Some("street") full=2 subset="tags" strict="note" all=3 accepts=true
 ```
 
 The default run skips the named note rule and reports the two unnamed failures. Selecting `tags`
 keeps only it; selecting the `strict` set keeps only the note; adding the default rules back runs
 all three. `Validator.validateWithData` threads the same options alongside immutable context data,
 as [Rules And Validators](Rules-And-Validators) shows.
+
+## Indexed collection paths
+
+`Collection.forEachWhere` checks only the elements its filter keeps, and `Collection.forEachWhereIndexed`
+names each failure with a caller-supplied index key instead of the raw position:
+
+```pudu
+module Ex22Collection
+
+import Std.Io as Io
+import PuduLangValidator.Result as Validation
+import PuduLangValidator.Rules.Collection as Collection
+import PuduLangValidator.Validator as Validator
+
+type Basket = { lines: Array[Str] }
+
+fn whereValidator() -> Validator.Validator[Basket] {
+  Validator.add(Validator.create(), Collection.forEachWhere("lines",
+    |basket: Basket| basket.lines, |line: Str| line != "skip",
+    |line: Str| line.length() > 3, "Bad line."))
+}
+
+fn indexedValidator() -> Validator.Validator[Basket] {
+  Validator.add(Validator.create(), Collection.forEachWhereIndexed("lines",
+    |basket: Basket| basket.lines, |line: Str| line != "skip",
+    |line: Str| line.length() > 3, "Bad line at \{CollectionIndex\}.",
+    |index: Int, _line: Str| "at-" + show(index)))
+}
+
+export fn main() -> Int {
+  let basket = Basket{lines: ["skip", "no", "skip", "yes!"]}
+  let kept = Validator.validate(&whereValidator(), basket)
+  let indexed = Validator.validate(&indexedValidator(), basket)
+  let line = "kept=" + show(kept.errors.map(|error: Validation.Failure| error.propertyName))
+    + " indexed=" + show(indexed.errors.map(|error: Validation.Failure| error.propertyName))
+    + " message=" + indexed.errors[0].errorMessage
+  match Io.writeLine(line) {
+    case Ok(_) => if kept.errors.length() == 1 && kept.errors[0].propertyName == "lines[1]"
+      && indexed.errors.length() == 1 && indexed.errors[0].propertyName == "lines[at-1]"
+      && indexed.errors[0].errorMessage == "Bad line at 1." { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+kept=["lines[1]"] indexed=["lines[at-1]"] message=Bad line at 1.
+```
+
+`"skip"` never reaches the predicate in either validator. `"no"` fails at its source index `1`;
+the indexed validator reports the same element as `lines[at-1]` while `CollectionIndex` still
+renders the numeric position in the message.
 
 ## Related
 
