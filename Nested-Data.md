@@ -173,15 +173,25 @@ export fn main() -> Int {
     "Line is short.")
   let stopped = Validator.validate(&Validator.add(Validator.create(),
     Collection.buildEach(stopping)), Basket{lines: ["", "ok"]})
+  let tagged = Collection.inRuleSet(Collection.must(
+    Collection.ruleForEach("lines", |basket: Basket| basket.lines),
+    |line: Str| line.length() > 2), "long")
+  let namedValidator = Validator.add(Validator.create(), Collection.buildEach(tagged))
+  let stocked = Basket{lines: ["", "ok", "longer"]}
+  let namedSkip = Validator.validate(&namedValidator, stocked)
+  let namedRun = Validator.validateWith(&namedValidator, stocked, Validator.onlyRuleSets(["long"]))
   let line = "kept=" + show(kept.errors.map(|error: Validation.Failure| error.propertyName))
     + " indexed=" + show(indexed.errors.map(|error: Validation.Failure| error.propertyName))
     + " message=" + indexed.errors[0].errorMessage
     + " stopped=" + show(stopped.errors.length())
+    + " namedSkip=" + show(namedSkip.errors.length())
+    + " namedRun=" + show(namedRun.errors.length())
   match Io.writeLine(line) {
     case Ok(_) => if kept.errors.length() == 1 && kept.errors[0].propertyName == "lines[1]"
       && indexed.errors.length() == 1 && indexed.errors[0].propertyName == "lines[at-1]"
       && indexed.errors[0].errorMessage == "Bad line at 1."
-      && stopped.errors.length() == 2 { 0 } else { 2 }
+      && stopped.errors.length() == 2
+      && namedSkip.errors.length() == 0 && namedRun.errors.length() == 2 { 0 } else { 2 }
     case Err(_) => 1
   }
 }
@@ -190,14 +200,15 @@ export fn main() -> Int {
 Output:
 
 ```
-kept=["lines[1]"] indexed=["lines[at-1]"] message=Bad line at 1. stopped=2
+kept=["lines[1]"] indexed=["lines[at-1]"] message=Bad line at 1. stopped=2 namedSkip=0 namedRun=2
 ```
 
 `"skip"` never reaches the predicate in either validator. `"no"` fails at its source index `1`;
 the indexed validator reports the same element as `lines[at-1]` while `CollectionIndex` still
 renders the numeric position in the message. The chained rule (`ruleForEach`, `must`, `stopOnFirst`,
 `buildEach`) stops each element at its first failure: the empty line reports once instead of twice,
-so the two lines yield two failures.
+so the two lines yield two failures. Filing the chain under a set with `inRuleSet` keeps it out of
+the default run and selects it by name.
 
 ## Related
 

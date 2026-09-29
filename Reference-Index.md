@@ -42,6 +42,10 @@ Full function signatures carry `///` documentation for the language server; hove
 | `Rule.ContextData` | `Map[Str, Json.Json]`, threaded unchanged through every check |
 | `Localization.Catalog` | Messages keyed by lowercased locale and code |
 | `Async.AsyncRule` | `name`, `ruleSets`, `severityOverride`, `stateOverride`, `run` |
+| `Testing.FailureQuery` | `all` failures, `matched` failures |
+| `Validator.Validator` | `rules`, `stop`, `preflight` |
+| `Rule.RuleBuilder` | named property, pending checks, display name, rule sets |
+| `Rule.Rule` | `name`, `ruleSets`, `run` |
 | `Async.AsyncValidator` | `rules`, `stop`, `preflight` |
 
 ## Key functions by chapter
@@ -67,6 +71,7 @@ Full function signatures carry `///` documentation for the language server; hove
 | `Rule.withArgument`, `Rule.withArgumentFrom`, `Rule.withName`, `Rule.overridePropertyName`, `Rule.withSeverity`, `Rule.withState` | [Messages And Metadata](Messages-And-Metadata) |
 | `Rule.unless`, `Rule.unlessCurrent`, `Advanced.unless`, `Validator.allRuleSets` | [Conditions And Sets](Conditions-And-Sets) |
 | `Collection.forEachWhere`, `Collection.forEachWhereIndexed`, `Collection.stopOnFirst` | [Nested Data](Nested-Data) |
+| `Collection.inRuleSet` | [Nested Data](Nested-Data) |
 | `Async.forEachWhereAsyncWithContext`, `Async.withSeverityFrom`, `Async.withStateFrom` | [Async Validation](Async-Validation) |
 | `Ordering.greaterThanOrEqualTo`, `Ordering.exclusiveBetween`, `Ordering.lessThanProperty`, `Ordering.greaterThanOrEqualToProperty`, `Ordering.lessThanOrEqualToProperty`, `PuduLangValidator.version`, `Validator.accepts` | [Built In Checks](Built-In-Checks) |
 | `Result.messages`, `Result.forProperty`, `Result.toDictionary`, `Result.toResult`, `Result.fromFailures`, `Testing.testValidateWith`, `Testing.hasNoErrorFor`, `Testing.only` | [Testing Results](Testing-Results) |
