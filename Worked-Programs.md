@@ -17,6 +17,14 @@ Every chapter's program in one place. Each module below is complete: save it as 
 | `Ex07Async` | [Async Validation](Async-Validation) | Awaited checks, lifted sync rules, selection |
 | `Ex08Testing` | [Testing Results](Testing-Results) | Failure queries and assertions |
 | `Ex09Http` | [Http Responses](Http-Responses) | Report, problem, and 422 response |
+| `Ex10Context` | [Rules And Validators](Rules-And-Validators) | Context checks, computed metadata, latest-only conditions |
+| `Ex11Advanced` | [Conditions And Sets](Conditions-And-Sets) | Whole-record checks, dependent rules, built-rule conditions |
+| `Ex12Selection` | [Nested Data](Nested-Data) | Path relations, property and rule-set selection |
+| `Ex13Result` | [Testing Results](Testing-Results) | Result queries, absence filters, rebuilding results |
+| `Ex14AsyncMore` | [Async Validation](Async-Validation) | Unfiltered collections, awaited conditions, custom async checks |
+| `Ex15ChecksExtra` | [Built In Checks](Built-In-Checks) | Shaped text, presence, cross-property checks, optional children |
+| `Ex16Catalog` | [Messages And Metadata](Messages-And-Metadata) | Direct catalog lookups with fallback |
+| `Ex17Bounds` | [Built In Checks](Built-In-Checks) | Exact-boundary comparisons and element chains |
 
 Run one:
 

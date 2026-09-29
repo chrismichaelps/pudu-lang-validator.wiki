@@ -30,6 +30,27 @@ Every module in `@chrismichaelps/pudu-lang-validator@0.1.1`, with its chapter.
 
 Full function signatures carry `///` documentation for the language server; hover any name in an editor to read it. The per-module design notes live in the repository `wiki/src` mirrors.
 
+## Key functions by chapter
+
+| Function | Chapter |
+| --- | --- |
+| `Rule.ruleFor`, `Rule.must`, `Rule.build`, `Validator.create`, `Validator.add`, `Validator.validate` | [Getting Started](Getting-Started) |
+| `Rule.mustWith`, `Rule.withMessage`, `Rule.withCode`, `Validator.include` | [Rules And Validators](Rules-And-Validators) |
+| `Rule.mustWithContext`, `Rule.withMessageFrom`, `Rule.withSeverityFrom`, `Rule.withStateFrom`, `Rule.stopOnFirst`, `Rule.whenCurrent`, `Validator.validateWithData` | [Rules And Validators](Rules-And-Validators) |
+| `Text.emailAddress`, `Text.matches`, `Text.creditCard`, `Text.enumName`, `Presence.*`, `Decimal.precisionScale`, `Comparison.oneOf`, `Comparison.equalToProperty`, `Ordering.greaterThanProperty`, `Child.setOptionalValidator`, `Case.forCase` | [Built In Checks](Built-In-Checks) |
+| `Number.*`, `Text.length`, `Text.empty`, `Ordering.*`, `Comparison.equal`, `Comparison.notEqual`, `Collection.notEmpty`, `Collection.empty`, `Collection.forEach`, element chains | [Built In Checks](Built-In-Checks) |
+| `Child.setValidator`, `Child.forEachValidator`, `Validator.includeProperties` | [Nested Data](Nested-Data) |
+| `Selection.covers`, `Selection.overlaps`, `Selection.relative`, `Validator.onlyRuleSets`, `Validator.includeRulesNotInRuleSet` | [Nested Data](Nested-Data) |
+| `Rule.when`, `Rule.unless`, `Rule.inRuleSet`, `Validator.onlyRuleSets`, `Validator.allRuleSets`, `Validator.withPreValidation` | [Conditions And Sets](Conditions-And-Sets) |
+| `Advanced.custom`, `Advanced.customWithContext`, `Advanced.dependent`, `Advanced.when`, `Validator.stopOnFirst` | [Conditions And Sets](Conditions-And-Sets) |
+| `Rule.mustWithArguments`, `Localization.localized`, `Localization.withMessage`, `Localization.empty` | [Messages And Metadata](Messages-And-Metadata) |
+| `Localization.messageFor` | [Messages And Metadata](Messages-And-Metadata) |
+| `Async.mustAsync`, `Async.mustAsyncWithContext`, `Async.fromSync`, `Async.validateAsync`, `Async.validateAsyncWith` | [Async Validation](Async-Validation) |
+| `Async.forEachAsync`, `Async.forEachWhereAsync`, `Async.whenAsync`, `Async.customAsync`, `Async.stopOnFirst`, `Async.validateAsyncWithData` | [Async Validation](Async-Validation) |
+| `Testing.testValidate`, `Testing.forProperty`, `Testing.withCode`, `Testing.hasAny`, `Testing.hasNone`, `Testing.hasErrorFor`, `Testing.hasCode`, `Testing.onlyErrorsFor` | [Testing Results](Testing-Results) |
+| `Result.messages`, `Result.forProperty`, `Result.toDictionary`, `Result.toResult`, `Result.fromFailures`, `Testing.testValidateWith`, `Testing.hasNoErrorFor`, `Testing.only` | [Testing Results](Testing-Results) |
+| `Http.toReport`, `Http.problem`, `Http.respond` | [Http Responses](Http-Responses) |
+
 ## Related
 
 - [Home](Home)
