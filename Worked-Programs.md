@@ -4,7 +4,7 @@
 
 # Worked Programs
 
-Every chapter's program in one place. Each module below is complete: save it as `src/<Name>.pudu` in a project with `@chrismichaelps/pudu-lang-validator@0.1.1` installed, then `pudu check` and `pudu run` it. All seventeen were verified against 0.1.1.
+Every chapter's program in one place. Each module below is complete: save it as `src/<Name>.pudu` in a project with `@chrismichaelps/pudu-lang-validator@0.1.1` installed, then `pudu check` and `pudu run` it. All twenty-three were verified against 0.1.1.
 
 | Program | Chapter | What it shows |
 | --- | --- | --- |
@@ -25,6 +25,12 @@ Every chapter's program in one place. Each module below is complete: save it as 
 | `Ex15ChecksExtra` | [Built In Checks](Built-In-Checks) | Shaped text, presence, cross-property checks, optional children |
 | `Ex16Catalog` | [Messages And Metadata](Messages-And-Metadata) | Direct catalog lookups with fallback |
 | `Ex17Bounds` | [Built In Checks](Built-In-Checks) | Exact-boundary comparisons and element chains |
+| `Ex18Args` | [Messages And Metadata](Messages-And-Metadata) | Captured, fixed, and computed message arguments |
+| `Ex19Unless` | [Conditions And Sets](Conditions-And-Sets) | Unless-variants and running every rule set |
+| `Ex20TestFilters` | [Testing Results](Testing-Results) | Message, severity, and state filters with mirrors |
+| `Ex21AsyncDecor` | [Async Validation](Async-Validation) | Context-aware collections and computed metadata |
+| `Ex22Collection` | [Nested Data](Nested-Data) | Filtered and custom-indexed collection paths |
+| `Ex23Ordering` | [Built In Checks](Built-In-Checks) | Ordering bounds and sibling comparisons |
 
 Run one:
 

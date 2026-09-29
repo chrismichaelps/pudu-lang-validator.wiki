@@ -265,6 +265,58 @@ Every one of the twenty-one bounds fails exactly once on the bad probe, includin
 element rule at the end shares the `tags` array with the `forEach` check above it; both stay silent
 on the empty bad list because no element means no failure.
 
+## Ordering against bounds and siblings
+
+The ordering checks read the same way through any `Ord` type: strict comparisons reject the bound
+they name while inclusive ones accept it, and the `*Property` forms compare against a sibling
+property instead of a fixed value:
+
+```pudu
+module Ex23Ordering
+
+import Std.Io as Io
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Ordering as OrderingRule
+import PuduLangValidator.Validator as Validator
+
+type Probe = { low: Int, high: Int }
+
+fn orderingValidator() -> Validator.Validator[Probe] {
+  let v0 = Validator.create()
+  let v1 = Validator.add(v0, Rule.build(OrderingRule.greaterThanOrEqualTo(Rule.ruleFor("high", |p: Probe| p.high), 5)))
+  let v2 = Validator.add(v1, Rule.build(OrderingRule.exclusiveBetween(Rule.ruleFor("high", |p: Probe| p.high), 1, 9)))
+  let v3 = Validator.add(v2, Rule.build(OrderingRule.lessThanProperty(
+    Rule.ruleFor("low", |p: Probe| p.low), "high", |p: Probe| p.high)))
+  let v4 = Validator.add(v3, Rule.build(OrderingRule.greaterThanOrEqualToProperty(
+    Rule.ruleFor("high", |p: Probe| p.high), "low", |p: Probe| p.low)))
+  let v5 = Validator.add(v4, Rule.build(OrderingRule.lessThanOrEqualToProperty(
+    Rule.ruleFor("low", |p: Probe| p.low), "high", |p: Probe| p.high)))
+  v5
+}
+
+export fn main() -> Int {
+  let validator = orderingValidator()
+  let ok = Validator.validate(&validator, Probe{low: 3, high: 5})
+  let bad = Validator.validate(&validator, Probe{low: 5, high: 1})
+  let edge = Validator.validate(&validator, Probe{low: 5, high: 5})
+  let line = "ok=" + show(ok.isValid) + " bad=" + show(bad.errors.length()) + " edge=" + show(edge.errors.length())
+  match Io.writeLine(line) {
+    case Ok(_) => if ok.isValid && bad.errors.length() == 5 && edge.errors.length() == 1 { 0 } else { 2 }
+    case Err(_) => 1
+  }
+}
+```
+
+Output:
+
+```
+ok=true bad=5 edge=1
+```
+
+The good probe passes all five rules. The bad probe fails each one exactly once. The edge probe,
+with both ends at 5, fails only the strict `lessThanProperty`: equality passes every inclusive
+check and fails every strict one.
+
 Cross-property checks take the other property's path as well as its selector, so failure messages can name the property they were compared against.
 
 ## Related
